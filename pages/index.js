@@ -1,58 +1,68 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/router'
-import Link from 'next/link'
 
 export default function Login() {
-  // 🔍 DEBUG: Cek environment variables (HANYA UNTUK DEBUG)
-  console.log('🔍 ENVIRONMENT CHECK:')
-  console.log('NEXT_PUBLIC_SUPABASE_URL:', process.env.NEXT_PUBLIC_SUPABASE_URL ? '✅ ADA' : '❌ TIDAK ADA')
-  console.log('NEXT_PUBLIC_SUPABASE_ANON_KEY:', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? '✅ ADA' : '❌ TIDAK ADA')
-  
-  // 🔍 DEBUG: Cek apakah supabase client berhasil di-import
-  console.log('🔍 Supabase client:', supabase ? '✅ BERHASIL' : '❌ GAGAL')
-
-  const [isRegister, setIsRegister] = useState(false)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [fullName, setFullName] = useState('')
+  const [username, setUsername] = useState('')
+  const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const router = useRouter()
 
-  const handleSubmit = async (e) => {
+  // Cek session
+  useEffect(() => {
+    const user = localStorage.getItem('user')
+    if (user) {
+      const parsed = JSON.parse(user)
+      if (parsed.username === 'admin') {
+        router.push('/admin')
+      } else {
+        router.push('/user')
+      }
+    }
+  }, [])
+
+  const handleLogin = async (e) => {
     e.preventDefault()
     setLoading(true)
+    setError('')
 
-    if (isRegister) {
-      if (password !== confirmPassword) {
-        alert('Password dan konfirmasi password tidak sama.')
+    try {
+      // 1. Cari user di database
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('username', username)
+        .single()
+
+      if (userError || !userData) {
+        setError('Username tidak ditemukan!')
         setLoading(false)
         return
       }
-      if (password.length < 6) {
-        alert('Password minimal 6 karakter.')
+
+      // 2. Cek token
+      if (userData.token !== token) {
+        setError('Token salah!')
         setLoading(false)
         return
       }
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } }
-      })
-      if (error) alert('Registrasi gagal: ' + error.message)
-      else {
-        alert('Registrasi berhasil! Silakan login.')
-        setIsRegister(false)
-        setFullName('')
-        setEmail('')
-        setPassword('')
-        setConfirmPassword('')
+
+      // 3. Simpan session di localStorage
+      localStorage.setItem('user', JSON.stringify({
+        id: userData.id,
+        username: userData.username
+      }))
+
+      // 4. Redirect
+      if (username === 'admin') {
+        router.push('/admin')
+      } else {
+        router.push('/user')
       }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) alert('Login gagal: ' + error.message)
-      else router.push('/user')
+
+    } catch (err) {
+      setError('Terjadi kesalahan: ' + err.message)
     }
     setLoading(false)
   }
@@ -60,8 +70,6 @@ export default function Login() {
   return (
     <div style={{ minHeight: '100vh', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
       <div style={{ width: '100%', maxWidth: '420px', background: '#fff', borderRadius: '16px', boxShadow: '0 4px 24px rgba(18,130,67,0.10)', padding: '2rem' }}>
-
-        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
           <img src="/logo-ipm.png" alt="Logo IPM" style={{ width: '72px', height: '72px', objectFit: 'contain', margin: '0 auto 0.75rem' }} />
           <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#094E27', margin: 0 }}>PEMILIHAN FORMATUR</h1>
@@ -69,80 +77,34 @@ export default function Login() {
           <p style={{ fontSize: '0.8rem', color: '#888', margin: '2px 0 0' }}>Periode 2026–2028</p>
         </div>
 
-        {/* Tab Toggle */}
-        <div style={{ display: 'flex', borderRadius: '8px', overflow: 'hidden', border: '1.5px solid #1CB15B', marginBottom: '1.5rem' }}>
-          <button
-            onClick={() => setIsRegister(false)}
-            style={{
-              flex: 1, padding: '0.5rem',
-              background: !isRegister ? '#1CB15B' : '#fff',
-              color: !isRegister ? '#fff' : '#1CB15B',
-              border: 'none', fontWeight: 600, cursor: 'pointer', fontSize: '0.9rem'
-            }}
-          >
-            Masuk
-          </button>
-          <button
-            onClick={() => setIsRegister(true)}
-            style={{
-              flex: 1, padding: '0.5rem',
-              background: isRegister ? '#1CB15B' : '#fff',
-              color: isRegister ? '#fff' : '#1CB15B',
-              border: 'none', fontWeight: 600, cursor: 'pointer', fontSize: '0.9rem'
-            }}
-          >
-            Daftar
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {isRegister && (
-            <div>
-              <label style={labelStyle}>Nama Lengkap</label>
-              <input
-                type="text"
-                placeholder="Masukkan nama lengkap"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                style={inputStyle}
-              />
-            </div>
-          )}
+        <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div>
-            <label style={labelStyle}>Email</label>
+            <label style={labelStyle}>Username</label>
             <input
-              type="email"
-              placeholder="Masukkan email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              placeholder="Masukkan username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
               style={inputStyle}
             />
           </div>
+
           <div>
-            <label style={labelStyle}>Password</label>
+            <label style={labelStyle}>Token</label>
             <input
               type="password"
-              placeholder={isRegister ? 'Minimal 6 karakter' : 'Masukkan password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Masukkan token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
               required
               style={inputStyle}
             />
           </div>
-          {isRegister && (
-            <div>
-              <label style={labelStyle}>Konfirmasi Password</label>
-              <input
-                type="password"
-                placeholder="Ulangi password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                style={inputStyle}
-              />
+
+          {error && (
+            <div style={{ background: '#fee2e2', color: '#dc2626', padding: '0.75rem', borderRadius: '8px', fontSize: '0.9rem' }}>
+              ❌ {error}
             </div>
           )}
 
@@ -159,21 +121,15 @@ export default function Login() {
               fontWeight: 700,
               fontSize: '1rem',
               cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'background 0.2s'
             }}
           >
-            {loading ? 'Memproses...' : isRegister ? 'Daftar Sekarang' : 'Masuk'}
+            {loading ? 'Memproses...' : 'Login'}
           </button>
         </form>
 
-        {/* Lupa Password */}
-        {!isRegister && (
-          <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-            <Link href="/forgot-password" style={{ color: '#B77314', fontSize: '0.85rem', textDecoration: 'none' }}>
-              Lupa password?
-            </Link>
-          </div>
-        )}
+        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.8rem', color: '#888' }}>
+          <p>Gunakan username dan token yang diberikan.</p>
+        </div>
       </div>
     </div>
   )
@@ -195,5 +151,4 @@ const inputStyle = {
   fontSize: '0.95rem',
   outline: 'none',
   boxSizing: 'border-box',
-  transition: 'border 0.2s'
 }
