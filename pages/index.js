@@ -4,6 +4,14 @@ import { useRouter } from 'next/router'
 import Link from 'next/link'
 
 export default function Login() {
+  // 🔍 DEBUG: Cek environment variables (HANYA UNTUK DEBUG)
+  console.log('🔍 ENVIRONMENT CHECK:')
+  console.log('NEXT_PUBLIC_SUPABASE_URL:', process.env.NEXT_PUBLIC_SUPABASE_URL ? '✅ ADA' : '❌ TIDAK ADA')
+  console.log('NEXT_PUBLIC_SUPABASE_ANON_KEY:', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? '✅ ADA' : '❌ TIDAK ADA')
+  
+  // 🔍 DEBUG: Cek apakah supabase client berhasil di-import
+  console.log('🔍 Supabase client:', supabase ? '✅ BERHASIL' : '❌ GAGAL')
+
   const [isRegister, setIsRegister] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
