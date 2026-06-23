@@ -94,28 +94,25 @@ export default function AdminDashboard() {
     }
   }
 
-const resetVotes = async () => {
-  if (!confirm('Yakin reset semua suara? Ini tidak bisa dibatalkan!')) return
-  
-  setLoading(true)
-  try {
-    // Cara 1: Hapus semua dengan filter
-    const { error } = await supabase
-      .from('votes')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000') // ID dummy
+  const resetVotes = async () => {
+    if (!confirm('Yakin reset semua suara? Ini tidak bisa dibatalkan!')) return
+    
+    try {
+      const { error } = await supabase
+        .from('votes')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000')
 
-    if (error) {
-      alert('Gagal reset: ' + error.message)
-    } else {
-      alert('✅ Semua suara direset!')
-      await loadData() // Refresh data
+      if (error) {
+        alert('Gagal reset: ' + error.message)
+      } else {
+        alert('✅ Semua suara direset!')
+        loadData()
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan: ' + err.message)
     }
-  } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message)
   }
-  setLoading(false)
-}
 
   const handleLogout = () => {
     localStorage.removeItem('user')
@@ -256,8 +253,8 @@ const styles = {
     gap: '1rem',
   },
   logo: {
-    width: '50px',
-    height: '50px',
+    width: '80px',
+    height: '80px',
     objectFit: 'contain',
   },
   headerTitle: {

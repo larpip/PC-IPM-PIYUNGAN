@@ -169,8 +169,8 @@ const styles = {
     gap: '1rem',
   },
   logo: {
-    width: '50px',
-    height: '50px',
+    width: '80px',
+    height: '80px',
     objectFit: 'contain',
   },
   headerTitle: {
@@ -270,8 +270,8 @@ const styles = {
     textAlign: 'center',
   },
   thankYouLogo: {
-    width: '80px',
-    height: '80px',
+    width: '120px',
+    height: '120px',
     objectFit: 'contain',
     margin: '0 auto 1rem',
   },
