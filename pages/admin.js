@@ -42,17 +42,13 @@ export default function AdminDashboard() {
     setResults(resultsData)
   }
 
-  // TAMBAH KANDIDAT
   const addCandidate = async (e) => {
     e.preventDefault()
     setLoading(true)
     
     const { error } = await supabase
       .from('candidates')
-      .insert([{ 
-        name: newCandidate.name, 
-        image_url: newCandidate.image_url 
-      }])
+      .insert([{ name: newCandidate.name, image_url: newCandidate.image_url }])
 
     if (error) {
       alert('Gagal tambah: ' + error.message)
@@ -64,17 +60,13 @@ export default function AdminDashboard() {
     setLoading(false)
   }
 
-  // UPDATE KANDIDAT
   const updateCandidate = async (e) => {
     e.preventDefault()
     setLoading(true)
     
     const { error } = await supabase
       .from('candidates')
-      .update({ 
-        name: editingCandidate.name, 
-        image_url: editingCandidate.image_url 
-      })
+      .update({ name: editingCandidate.name, image_url: editingCandidate.image_url })
       .eq('id', editingCandidate.id)
 
     if (error) {
@@ -87,7 +79,6 @@ export default function AdminDashboard() {
     setLoading(false)
   }
 
-  // HAPUS KANDIDAT
   const deleteCandidate = async (id) => {
     if (!confirm('Yakin hapus kandidat ini?')) return
     
@@ -103,7 +94,6 @@ export default function AdminDashboard() {
     }
   }
 
-  // RESET VOTES
   const resetVotes = async () => {
     if (!confirm('Yakin reset semua suara? Ini tidak bisa dibatalkan!')) return
     
@@ -126,110 +116,104 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0fdf4', padding: '2rem' }}>
-      <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+    <div style={styles.container}>
+      <div style={styles.wrapper}>
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <h1 style={{ color: '#094E27' }}>🛡️ Dashboard Admin</h1>
-          <button onClick={handleLogout} style={{ padding: '0.5rem 1rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
+        <div style={styles.header}>
+          <div style={styles.headerLeft}>
+            <img src="/logo_ipm.png" alt="Logo IPM" style={styles.logo} />
+            <h1 style={styles.headerTitle}>🛡️ Dashboard Admin</h1>
+          </div>
+          <button onClick={handleLogout} style={styles.logoutButton}>
             Logout
           </button>
         </div>
 
-        {/* FORM TAMBAH KANDIDAT */}
-        <div style={{ background: '#fff', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem' }}>
-          <h2>➕ Tambah Kandidat</h2>
-          <form onSubmit={addCandidate} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        {/* Form Tambah Kandidat */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>➕ Tambah Kandidat</h2>
+          <form onSubmit={addCandidate} style={styles.form}>
             <input
               type="text"
               placeholder="Nama kandidat"
               value={newCandidate.name}
               onChange={(e) => setNewCandidate({ ...newCandidate, name: e.target.value })}
               required
-              style={{ flex: 1, padding: '0.55rem', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+              style={styles.input}
             />
             <input
               type="text"
               placeholder="URL foto (contoh: /images/kandidat1.jpg)"
               value={newCandidate.image_url}
               onChange={(e) => setNewCandidate({ ...newCandidate, image_url: e.target.value })}
-              style={{ flex: 1, padding: '0.55rem', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+              style={styles.input}
             />
-            <button type="submit" disabled={loading} style={{ padding: '0.55rem 1.5rem', background: '#1CB15B', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
+            <button type="submit" disabled={loading} style={styles.addButton}>
               {loading ? '...' : 'Tambah'}
             </button>
           </form>
         </div>
 
-        {/* FORM EDIT KANDIDAT */}
+        {/* Form Edit Kandidat */}
         {editingCandidate && (
-          <div style={{ background: '#fef3c7', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem', border: '2px solid #f59e0b' }}>
-            <h2>✏️ Edit Kandidat</h2>
-            <form onSubmit={updateCandidate} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ ...styles.card, ...styles.editCard }}>
+            <h2 style={styles.cardTitle}>✏️ Edit Kandidat</h2>
+            <form onSubmit={updateCandidate} style={styles.form}>
               <input
                 type="text"
                 placeholder="Nama kandidat"
                 value={editingCandidate.name}
                 onChange={(e) => setEditingCandidate({ ...editingCandidate, name: e.target.value })}
                 required
-                style={{ flex: 1, padding: '0.55rem', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                style={styles.input}
               />
               <input
                 type="text"
                 placeholder="URL foto"
                 value={editingCandidate.image_url || ''}
                 onChange={(e) => setEditingCandidate({ ...editingCandidate, image_url: e.target.value })}
-                style={{ flex: 1, padding: '0.55rem', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                style={styles.input}
               />
-              <button type="submit" disabled={loading} style={{ padding: '0.55rem 1.5rem', background: '#f59e0b', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-                {loading ? '...' : 'Update'}
-              </button>
-              <button type="button" onClick={() => setEditingCandidate(null)} style={{ padding: '0.55rem 1.5rem', background: '#6b7280', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-                Batal
-              </button>
+              <div style={styles.editButtons}>
+                <button type="submit" disabled={loading} style={styles.updateButton}>
+                  {loading ? '...' : 'Update'}
+                </button>
+                <button type="button" onClick={() => setEditingCandidate(null)} style={styles.cancelButton}>
+                  Batal
+                </button>
+              </div>
             </form>
           </div>
         )}
 
-        {/* DAFTAR KANDIDAT & HASIL */}
-        <div style={{ background: '#fff', borderRadius: '16px', padding: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2>📊 Hasil Voting</h2>
-            <button onClick={resetVotes} style={{ padding: '0.4rem 1rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem' }}>
+        {/* Hasil Voting */}
+        <div style={styles.card}>
+          <div style={styles.resultHeader}>
+            <h2 style={styles.cardTitle}>📊 Hasil Voting</h2>
+            <button onClick={resetVotes} style={styles.resetButton}>
               Reset Semua Suara
             </button>
           </div>
 
           {results.length === 0 ? (
-            <p style={{ color: '#888', textAlign: 'center', padding: '2rem' }}>Belum ada kandidat.</p>
+            <p style={styles.emptyText}>Belum ada kandidat.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <div style={styles.resultList}>
               {results.sort((a, b) => b.votes - a.votes).map((c, i) => (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', background: '#f9fafb', borderRadius: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <span style={{ fontWeight: 'bold', minWidth: '30px' }}>#{i + 1}</span>
+                <div key={c.id} style={styles.resultItem}>
+                  <div style={styles.resultLeft}>
+                    <span style={styles.rank}>#{i + 1}</span>
                     {c.image_url && (
-                      <img 
-                        src={c.image_url} 
-                        alt={c.name} 
-                        style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', background: '#e5e7eb' }}
-                        onError={(e) => e.target.style.display = 'none'}
-                      />
+                      <img src={c.image_url} alt={c.name} style={styles.candidateAvatar} />
                     )}
-                    <span style={{ fontWeight: '600' }}>{c.name}</span>
+                    <span style={styles.candidateName}>{c.name}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontWeight: 'bold', color: '#1CB15B' }}>{c.votes} suara</span>
-                    <button 
-                      onClick={() => setEditingCandidate(c)} 
-                      style={{ padding: '0.25rem 0.75rem', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}
-                    >
+                  <div style={styles.resultRight}>
+                    <span style={styles.voteCount}>{c.votes} suara</span>
+                    <button onClick={() => setEditingCandidate(c)} style={styles.editButton}>
                       Edit
                     </button>
-                    <button 
-                      onClick={() => deleteCandidate(c.id)} 
-                      style={{ padding: '0.25rem 0.75rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}
-                    >
+                    <button onClick={() => deleteCandidate(c.id)} style={styles.deleteButton}>
                       Hapus
                     </button>
                   </div>
@@ -241,4 +225,197 @@ export default function AdminDashboard() {
       </div>
     </div>
   )
+}
+
+const styles = {
+  container: {
+    minHeight: '100vh',
+    background: '#f0fdf4',
+    padding: '2rem',
+  },
+  wrapper: {
+    maxWidth: '800px',
+    margin: '0 auto',
+  },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '1.5rem',
+  },
+  headerLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+  },
+  logo: {
+    width: '50px',
+    height: '50px',
+    objectFit: 'contain',
+  },
+  headerTitle: {
+    color: '#094E27',
+    fontWeight: 600,
+    fontSize: '1.5rem',
+  },
+  logoutButton: {
+    padding: '0.5rem 1rem',
+    background: '#dc2626',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  card: {
+    background: '#fff',
+    borderRadius: '16px',
+    padding: '1.5rem',
+    marginBottom: '1.5rem',
+    boxShadow: '0 4px 24px rgba(18,130,67,0.10)',
+  },
+  editCard: {
+    background: '#fef3c7',
+    border: '2px solid #f59e0b',
+  },
+  cardTitle: {
+    fontWeight: 600,
+    color: '#094E27',
+    fontSize: '1.25rem',
+    marginBottom: '1rem',
+  },
+  form: {
+    display: 'flex',
+    gap: '1rem',
+    flexWrap: 'wrap',
+  },
+  input: {
+    flex: 1,
+    padding: '0.55rem 0.75rem',
+    border: '1px solid #e5e7eb',
+    borderRadius: '8px',
+    fontSize: '0.95rem',
+    outline: 'none',
+    fontFamily: 'Poppins, sans-serif',
+    minWidth: '200px',
+  },
+  addButton: {
+    padding: '0.55rem 1.5rem',
+    background: '#1CB15B',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  editButtons: {
+    display: 'flex',
+    gap: '0.5rem',
+  },
+  updateButton: {
+    padding: '0.55rem 1.5rem',
+    background: '#f59e0b',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  cancelButton: {
+    padding: '0.55rem 1.5rem',
+    background: '#6b7280',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  resultHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  resetButton: {
+    padding: '0.4rem 1rem',
+    background: '#dc2626',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  emptyText: {
+    color: '#888',
+    textAlign: 'center',
+    padding: '2rem',
+  },
+  resultList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+  },
+  resultItem: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '0.75rem',
+    background: '#f9fafb',
+    borderRadius: '8px',
+  },
+  resultLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+  },
+  rank: {
+    fontWeight: 'bold',
+    minWidth: '30px',
+  },
+  candidateAvatar: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    objectFit: 'cover',
+    background: '#e5e7eb',
+  },
+  candidateName: {
+    fontWeight: 600,
+  },
+  resultRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+  },
+  voteCount: {
+    fontWeight: 'bold',
+    color: '#1CB15B',
+  },
+  editButton: {
+    padding: '0.25rem 0.75rem',
+    background: '#3b82f6',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  deleteButton: {
+    padding: '0.25rem 0.75rem',
+    background: '#dc2626',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
 }

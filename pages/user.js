@@ -7,6 +7,7 @@ export default function UserVote() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(false)
   const [hasVoted, setHasVoted] = useState(false)
+  const [username, setUsername] = useState('')
   const router = useRouter()
 
   useEffect(() => {
@@ -15,6 +16,12 @@ export default function UserVote() {
       router.push('/')
       return
     }
+    const parsed = JSON.parse(user)
+    if (parsed.username === 'admin') {
+      router.push('/admin')
+      return
+    }
+    setUsername(parsed.username)
     loadCandidates()
     checkVoteStatus()
   }, [])
@@ -67,11 +74,12 @@ export default function UserVote() {
 
   if (hasVoted) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-        <div style={{ background: '#fff', borderRadius: '16px', padding: '2rem', maxWidth: '400px', textAlign: 'center' }}>
+      <div style={styles.thankYouContainer}>
+        <div style={styles.thankYouCard}>
+          <img src="/logo_ipm.png" alt="Logo IPM" style={styles.thankYouLogo} />
           <h1>✅ Terima Kasih!</h1>
-          <p style={{ color: '#555' }}>Anda sudah melakukan voting.</p>
-          <button onClick={handleLogout} style={{ marginTop: '1rem', padding: '0.65rem 2rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
+          <p style={styles.thankYouText}>Anda sudah melakukan voting.</p>
+          <button onClick={handleLogout} style={styles.logoutButton}>
             Logout
           </button>
         </div>
@@ -80,79 +88,56 @@ export default function UserVote() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0fdf4', padding: '2rem' }}>
-      <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <h1 style={{ color: '#094E27' }}>🗳️ Pilih Kandidat</h1>
-          <button onClick={handleLogout} style={{ padding: '0.5rem 1rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-            Logout
-          </button>
+    <div style={styles.container}>
+      <div style={styles.wrapper}>
+        <div style={styles.header}>
+          <div style={styles.headerLeft}>
+            <img src="/logo_ipm.png" alt="Logo IPM" style={styles.logo} />
+            <h1 style={styles.headerTitle}>🗳️ Pilih Kandidat</h1>
+          </div>
+          <div style={styles.headerRight}>
+            <span style={styles.username}>👤 {username}</span>
+            <button onClick={handleLogout} style={styles.logoutButton}>
+              Logout
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
+        <div style={styles.candidateGrid}>
           {candidates.map((candidate) => (
             <div
               key={candidate.id}
               onClick={() => setSelected(candidate.id)}
               style={{
-                textAlign: 'center',
+                ...styles.candidateCard,
                 background: selected === candidate.id ? '#d1fae5' : '#fff',
                 border: selected === candidate.id ? '3px solid #1CB15B' : '1px solid #e5e7eb',
-                borderRadius: '12px',
-                padding: '1rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
               }}
             >
               {candidate.image_url ? (
-                <img 
-                  src={candidate.image_url} 
-                  alt={candidate.name}
-                  style={{ 
-                    width: '120px', 
-                    height: '120px', 
-                    borderRadius: '50%', 
-                    objectFit: 'cover',
-                    margin: '0 auto 0.75rem',
-                    display: 'block',
-                    background: '#e5e7eb'
-                  }}
-                  onError={(e) => {
-                    e.target.style.display = 'none'
-                    e.target.parentElement.innerHTML += `<div style="width:120px;height:120px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:3rem;">📷</div>`
-                  }}
-                />
+                <img src={candidate.image_url} alt={candidate.name} style={styles.candidateImage} />
               ) : (
-                <div style={{ width: '120px', height: '120px', borderRadius: '50%', background: '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem', fontSize: '3rem' }}>
-                  🗳️
-                </div>
+                <div style={styles.candidatePlaceholder}>📷</div>
               )}
-              <h3 style={{ margin: 0 }}>{candidate.name}</h3>
+              <h3 style={styles.candidateName}>{candidate.name}</h3>
               {selected === candidate.id && (
-                <div style={{ marginTop: '0.5rem', color: '#1CB15B', fontWeight: 'bold' }}>✅ Dipilih</div>
+                <div style={styles.selectedBadge}>✅ Dipilih</div>
               )}
             </div>
           ))}
         </div>
 
         {candidates.length === 0 && (
-          <p style={{ textAlign: 'center', color: '#888', padding: '2rem' }}>Belum ada kandidat.</p>
+          <p style={styles.emptyText}>Belum ada kandidat.</p>
         )}
 
         <button
           onClick={handleVote}
           disabled={loading || candidates.length === 0}
           style={{
-            marginTop: '1.5rem',
-            padding: '0.75rem',
+            ...styles.voteButton,
             background: loading || candidates.length === 0 ? '#56E28D' : '#1CB15B',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '8px',
-            fontWeight: 700,
-            fontSize: '1rem',
             cursor: loading || candidates.length === 0 ? 'not-allowed' : 'pointer',
-            width: '100%'
           }}
         >
           {loading ? 'Memproses...' : 'Vote Sekarang'}
@@ -160,4 +145,137 @@ export default function UserVote() {
       </div>
     </div>
   )
+}
+
+const styles = {
+  container: {
+    minHeight: '100vh',
+    background: '#f0fdf4',
+    padding: '2rem',
+  },
+  wrapper: {
+    maxWidth: '700px',
+    margin: '0 auto',
+  },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '1.5rem',
+  },
+  headerLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+  },
+  logo: {
+    width: '50px',
+    height: '50px',
+    objectFit: 'contain',
+  },
+  headerTitle: {
+    color: '#094E27',
+    fontWeight: 600,
+    fontSize: '1.5rem',
+  },
+  headerRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+  },
+  username: {
+    fontWeight: 600,
+    color: '#094E27',
+  },
+  logoutButton: {
+    padding: '0.5rem 1rem',
+    background: '#dc2626',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 600,
+    fontFamily: 'Poppins, sans-serif',
+  },
+  candidateGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+    gap: '1rem',
+  },
+  candidateCard: {
+    textAlign: 'center',
+    borderRadius: '12px',
+    padding: '1rem',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  candidateImage: {
+    width: '120px',
+    height: '120px',
+    borderRadius: '50%',
+    objectFit: 'cover',
+    margin: '0 auto 0.75rem',
+    display: 'block',
+    background: '#e5e7eb',
+  },
+  candidatePlaceholder: {
+    width: '120px',
+    height: '120px',
+    borderRadius: '50%',
+    background: '#e5e7eb',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: '0 auto 0.75rem',
+    fontSize: '3rem',
+  },
+  candidateName: {
+    margin: 0,
+    fontWeight: 600,
+  },
+  selectedBadge: {
+    marginTop: '0.5rem',
+    color: '#1CB15B',
+    fontWeight: 'bold',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#888',
+    padding: '2rem',
+  },
+  voteButton: {
+    marginTop: '1.5rem',
+    padding: '0.75rem',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: 700,
+    fontSize: '1rem',
+    width: '100%',
+    fontFamily: 'Poppins, sans-serif',
+  },
+  thankYouContainer: {
+    minHeight: '100vh',
+    background: '#f0fdf4',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1rem',
+  },
+  thankYouCard: {
+    background: '#fff',
+    borderRadius: '16px',
+    padding: '2rem',
+    maxWidth: '400px',
+    textAlign: 'center',
+  },
+  thankYouLogo: {
+    width: '80px',
+    height: '80px',
+    objectFit: 'contain',
+    margin: '0 auto 1rem',
+  },
+  thankYouText: {
+    color: '#555',
+  },
 }
