@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 export default function Login() {
   const [username, setUsername] = useState('')
   const [token, setToken] = useState('')
+  const [showToken, setShowToken] = useState(false) // STATE UNTUK SHOW/HIDE
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
@@ -92,14 +93,33 @@ export default function Login() {
 
           <div>
             <label style={labelStyle}>Token</label>
-            <input
-              type="password"
-              placeholder="Masukkan token"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              required
-              style={inputStyle}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <input
+                type={showToken ? 'text' : 'password'}
+                placeholder="Masukkan token"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                required
+                style={{ ...inputStyle, flex: 1 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken(!showToken)}
+                style={{
+                  padding: '0.55rem 0.75rem',
+                  background: showToken ? '#1CB15B' : '#6b7280',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '7px',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  whiteSpace: 'nowrap',
+                  minWidth: '60px'
+                }}
+              >
+                {showToken ? '🙈' : '👁️'}
+              </button>
+            </div>
           </div>
 
           {error && (
