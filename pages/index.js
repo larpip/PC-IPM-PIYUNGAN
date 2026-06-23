@@ -5,7 +5,7 @@ import { useRouter } from 'next/router'
 export default function Login() {
   const [username, setUsername] = useState('')
   const [token, setToken] = useState('')
-  const [showToken, setShowToken] = useState(false) // STATE UNTUK SHOW/HIDE
+  const [showToken, setShowToken] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
@@ -28,21 +28,43 @@ export default function Login() {
     setLoading(true)
     setError('')
 
+    // 🔍 DEBUG: Cek environment variables
+    console.log('🔍 ENVIRONMENT CHECK:')
+    console.log('URL:', process.env.NEXT_PUBLIC_SUPABASE_URL ? '✅ ADA' : '❌ TIDAK ADA')
+    console.log('ANON_KEY:', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? '✅ ADA' : '❌ TIDAK ADA')
+    console.log('Username input:', username)
+    console.log('Token input:', token)
+
     try {
       // 1. Cari user di database
+      console.log('🔍 Mencari user dengan username:', username)
+      
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
         .eq('username', username)
-        .single()
+        .maybeSingle() // Ganti .single() dengan .maybeSingle() biar ga error kalau data kosong
 
-      if (userError || !userData) {
+      console.log('📦 Data user dari database:', userData)
+      console.log('❌ Error dari database:', userError)
+
+      if (userError) {
+        console.error('❌ Error detail:', userError)
+        setError('Gagal koneksi ke database: ' + userError.message)
+        setLoading(false)
+        return
+      }
+
+      if (!userData) {
         setError('Username tidak ditemukan!')
         setLoading(false)
         return
       }
 
       // 2. Cek token
+      console.log('🔍 Token di database:', userData.token)
+      console.log('🔍 Token dari input:', token)
+      
       if (userData.token !== token) {
         setError('Token salah!')
         setLoading(false)
@@ -63,6 +85,7 @@ export default function Login() {
       }
 
     } catch (err) {
+      console.error('❌ ERROR GLOBAL:', err)
       setError('Terjadi kesalahan: ' + err.message)
     }
     setLoading(false)
