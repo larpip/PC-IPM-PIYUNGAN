@@ -20,16 +20,12 @@ export default function AdminDashboard() {
   }, [])
 
   const loadData = async () => {
-    // 🔥 Ambil data kandidat dengan vote_count dari database
     const { data: candidatesData } = await supabase
       .from('candidates')
       .select('*')
       .order('created_at')
     
     setCandidates(candidatesData || [])
-    
-    // 🔥 Langsung pakai vote_count dari tabel candidates
-    // Urutkan berdasarkan vote_count (terbanyak di atas)
     const sortedResults = [...(candidatesData || [])].sort((a, b) => b.vote_count - a.vote_count)
     setResults(sortedResults)
   }
@@ -90,27 +86,28 @@ export default function AdminDashboard() {
     if (!confirm('Yakin reset semua suara? Ini tidak bisa dibatalkan!')) return
     
     try {
-      // 🔥 Hapus semua data dari user_votes
-      const { error } = await supabase
+      // 🔥 Hapus semua data user_votes
+      const { error: deleteError } = await supabase
         .from('user_votes')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000')
+        .neq('id', 0) // Integer, bukan UUID
 
-      if (error) {
-        alert('Gagal reset: ' + error.message)
+      if (deleteError) {
+        alert('Gagal hapus data vote: ' + deleteError.message)
+        return
+      }
+
+      // 🔥 Reset vote_count di candidates
+      const { error: updateError } = await supabase
+        .from('candidates')
+        .update({ vote_count: 0 })
+        .neq('id', '00000000-0000-0000-0000-000000000000') // UUID
+
+      if (updateError) {
+        alert('Gagal reset vote_count: ' + updateError.message)
       } else {
-        // 🔥 Reset vote_count di candidates menjadi 0
-        const { error: resetError } = await supabase
-          .from('candidates')
-          .update({ vote_count: 0 })
-          .neq('id', '00000000-0000-0000-0000-000000000000')
-        
-        if (resetError) {
-          alert('Gagal reset vote_count: ' + resetError.message)
-        } else {
-          alert('✅ Semua suara direset!')
-          loadData()
-        }
+        alert('✅ Semua suara berhasil direset!')
+        loadData()
       }
     } catch (err) {
       alert('Terjadi kesalahan: ' + err.message)
