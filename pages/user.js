@@ -6,7 +6,7 @@ export default function UserPage() {
   const [userData, setUserData] = useState(null)
   const [candidates, setCandidates] = useState([])
   const [selectedCandidates, setSelectedCandidates] = useState([])
-  const [hasVoted, setHasVoted] = useState(false) // 🔥 TAMBAHKAN INI!
+  const [hasVoted, setHasVoted] = useState(false)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
@@ -83,18 +83,29 @@ export default function UserPage() {
 
     setLoading(true)
 
+    // 🔥 DEBUG: Cek data sebelum insert
+    console.log('🔍 User ID:', userData.id)
+    console.log('🔍 Selected Candidates:', selectedCandidates)
+
     const votesToInsert = selectedCandidates.map(candidateId => ({
       user_id: userData.id,
       candidate_id: candidateId
     }))
 
-    const { error } = await supabase
+    console.log('📦 Data to insert:', votesToInsert)
+
+    const { data, error } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
+      .select() // 🔥 Tambahkan .select() untuk melihat hasil insert
 
     if (error) {
+      console.error('❌ Insert error:', error)
       alert('Gagal menyimpan suara: ' + error.message)
     } else {
+      console.log('✅ Insert success:', data)
+      
+      // Update vote_count di candidates
       for (const candidateId of selectedCandidates) {
         await supabase
           .from('candidates')
