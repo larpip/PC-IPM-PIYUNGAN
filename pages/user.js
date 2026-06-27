@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/router'
 
 export default function UserPage() {
-  const [user, setUser] = useState(null)
+  const [userData, setUserData] = useState(null) // 🔥 Data dari localStorage
   const [candidates, setCandidates] = useState([])
   const [selectedCandidates, setSelectedCandidates] = useState([])
   const [votingOpen, setVotingOpen] = useState(false)
@@ -14,72 +14,60 @@ export default function UserPage() {
   const MAX_VOTE = 7
 
   useEffect(() => {
-    let isMounted = true // 🔥 Cegah state update setelah unmount
-
-    const checkUserAndData = async () => {
-      try {
-        // 🔥 Cek session dari localStorage dulu
-        const storedUser = localStorage.getItem('user')
-        if (!storedUser) {
-          if (isMounted) router.replace('/')
-          return
-        }
-
-        const parsedUser = JSON.parse(storedUser)
-        
-        // 🔥 Ambil data user dari Supabase
-        const { data: { user: supabaseUser }, error } = await supabase.auth.getUser()
-        
-        if (error || !supabaseUser) {
-          localStorage.removeItem('user')
-          if (isMounted) router.replace('/')
-          return
-        }
-
-        if (isMounted) {
-          setUser(supabaseUser)
-          
-          // Ambil data voting
-          const { data: settings } = await supabase
-            .from('voting_settings')
-            .select('voting_open')
-            .single()
-          setVotingOpen(settings?.voting_open || false)
-
-          const { data: votes } = await supabase
-            .from('user_votes')
-            .select('candidate_id')
-            .eq('user_id', supabaseUser.id)
-          
-          if (votes && votes.length > 0) {
-            setHasVoted(true)
-            setSelectedCandidates(votes.map(v => v.candidate_id))
-          }
-
-          const { data: candidatesList } = await supabase
-            .from('candidates')
-            .select('*')
-            .order('id')
-          setCandidates(candidatesList || [])
-
-          setLoading(false)
-        }
-      } catch (err) {
-        console.error('Error:', err)
-        if (isMounted) {
-          localStorage.removeItem('user')
-          router.replace('/')
-        }
-      }
+    // 🔥 Cek localStorage dulu
+    const storedUser = localStorage.getItem('user')
+    if (!storedUser) {
+      router.replace('/')
+      return
     }
 
-    checkUserAndData()
-
-    return () => {
-      isMounted = false
+    const parsedUser = JSON.parse(storedUser)
+    
+    // 🔥 Kalau admin, redirect ke admin
+    if (parsedUser.username === 'admin') {
+      router.replace('/admin')
+      return
     }
+
+    setUserData(parsedUser)
+    fetchData(parsedUser.id)
   }, [router])
 
+  const fetchData = async (userId) => {
+    try {
+      // 🔥 Ambil data voting
+      const { data: settings } = await supabase
+        .from('voting_settings')
+        .select('voting_open')
+        .single()
+      setVotingOpen(settings?.voting_open || false)
+
+      // 🔥 Cek apakah user sudah vote
+      const { data: votes } = await supabase
+        .from('user_votes')
+        .select('candidate_id')
+        .eq('user_id', userId)
+      
+      if (votes && votes.length > 0) {
+        setHasVoted(true)
+        setSelectedCandidates(votes.map(v => v.candidate_id))
+      }
+
+      // 🔥 Ambil daftar kandidat
+      const { data: candidatesList } = await supabase
+        .from('candidates')
+        .select('*')
+        .order('id')
+      setCandidates(candidatesList || [])
+
+    } catch (error) {
+      console.error('Error fetching data:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // ... sisanya sama (handleToggleCandidate, handleVote, handleLogout)
   const handleToggleCandidate = (candidateId) => {
     if (hasVoted) return
     if (!votingOpen) return
@@ -116,7 +104,7 @@ export default function UserPage() {
     setLoading(true)
 
     const votesToInsert = selectedCandidates.map(candidateId => ({
-      user_id: user.id,
+      user_id: userData.id,
       candidate_id: candidateId
     }))
 
@@ -160,7 +148,7 @@ export default function UserPage() {
     )
   }
 
-  if (!user) {
+  if (!userData) {
     return (
       <div style={{ 
         minHeight: '100vh', 
@@ -174,6 +162,7 @@ export default function UserPage() {
     )
   }
 
+  // 🔥 Tampilan setelah vote
   if (hasVoted) {
     const totalVotes = candidates.reduce((sum, c) => sum + c.vote_count, 0)
     return (
@@ -210,13 +199,14 @@ export default function UserPage() {
     )
   }
 
+  // 🔥 Tampilan voting
   return (
     <div style={{ maxWidth: 700, margin: '30px auto', padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>🗳️ Pilih Kandidat</h1>
         <button onClick={handleLogout} style={{ padding: '8px 16px', cursor: 'pointer' }}>Logout</button>
       </div>
-      <p>Login sebagai: <strong>{user?.email}</strong></p>
+      <p>Login sebagai: <strong>{userData.username}</strong></p>
       <p>Pilih maksimal <strong>{MAX_VOTE}</strong> kandidat. Saat ini: <strong>{selectedCandidates.length}</strong></p>
 
       {!votingOpen && (

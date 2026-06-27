@@ -10,17 +10,18 @@ export default function Login() {
   const [error, setError] = useState('')
   const router = useRouter()
 
+  // 🔥 Cek session di localStorage
   useEffect(() => {
     const user = localStorage.getItem('user')
     if (user) {
       const parsed = JSON.parse(user)
       if (parsed.username === 'admin') {
-        router.push('/admin')
+        router.replace('/admin')
       } else {
-        router.push('/user')
+        router.replace('/user')
       }
     }
-  }, [])
+  }, [router])
 
   const handleLogin = async (e) => {
     e.preventDefault()
@@ -28,6 +29,7 @@ export default function Login() {
     setError('')
 
     try {
+      // 🔥 Cari user di database
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
@@ -46,15 +48,17 @@ export default function Login() {
         return
       }
 
+      // 🔥 SIMPAN SESSION KE LOCALSTORAGE
       localStorage.setItem('user', JSON.stringify({
         id: userData.id,
         username: userData.username
       }))
 
+      // 🔥 Redirect berdasarkan role
       if (username === 'admin') {
-        router.push('/admin')
+        router.replace('/admin')
       } else {
-        router.push('/user')
+        router.replace('/user')
       }
 
     } catch (err) {
@@ -66,7 +70,6 @@ export default function Login() {
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        {/* Header dengan Logo */}
         <div style={styles.header}>
           <img src="/logo_ipm.png" alt="Logo IPM" style={styles.logo} />
           <h1 style={styles.title}>PEMILIHAN FORMATUR</h1>
