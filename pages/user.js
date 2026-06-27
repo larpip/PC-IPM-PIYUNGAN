@@ -100,12 +100,28 @@ export default function UserPage() {
       return
     }
 
-    // 2. Update vote_count di candidates
+    // 2. Update vote_count di candidates (CARA MANUAL)
     try {
       for (const candidateId of selectedCandidates) {
+        // Ambil vote_count saat ini
+        const { data: candidate, error: fetchError } = await supabase
+          .from('candidates')
+          .select('vote_count')
+          .eq('id', candidateId)
+          .single()
+        
+        if (fetchError) {
+          console.error('❌ Gagal ambil data candidate:', fetchError)
+          continue
+        }
+        
+        // Hitung nilai baru
+        const newCount = (candidate?.vote_count || 0) + 1
+        
+        // Update dengan nilai baru
         const { error: updateError } = await supabase
           .from('candidates')
-          .update({ vote_count: supabase.raw('vote_count + 1') })
+          .update({ vote_count: newCount })
           .eq('id', candidateId)
         
         if (updateError) {
