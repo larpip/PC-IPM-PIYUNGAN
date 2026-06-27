@@ -20,26 +20,18 @@ export default function AdminDashboard() {
   }, [])
 
   const loadData = async () => {
+    // 🔥 Ambil data kandidat dengan vote_count dari database
     const { data: candidatesData } = await supabase
       .from('candidates')
       .select('*')
       .order('created_at')
-    setCandidates(candidatesData || [])
-
-    const { data: votesData } = await supabase
-      .from('votes')
-      .select('candidate_id')
     
-    const voteCount = {}
-    votesData?.forEach(v => {
-      voteCount[v.candidate_id] = (voteCount[v.candidate_id] || 0) + 1
-    })
-
-    const resultsData = candidatesData?.map(c => ({
-      ...c,
-      votes: voteCount[c.id] || 0
-    })) || []
-    setResults(resultsData)
+    setCandidates(candidatesData || [])
+    
+    // 🔥 Langsung pakai vote_count dari tabel candidates
+    // Urutkan berdasarkan vote_count (terbanyak di atas)
+    const sortedResults = [...(candidatesData || [])].sort((a, b) => b.vote_count - a.vote_count)
+    setResults(sortedResults)
   }
 
   const addCandidate = async (e) => {
@@ -98,16 +90,27 @@ export default function AdminDashboard() {
     if (!confirm('Yakin reset semua suara? Ini tidak bisa dibatalkan!')) return
     
     try {
+      // 🔥 Hapus semua data dari user_votes
       const { error } = await supabase
-        .from('votes')
+        .from('user_votes')
         .delete()
         .neq('id', '00000000-0000-0000-0000-000000000000')
 
       if (error) {
         alert('Gagal reset: ' + error.message)
       } else {
-        alert('✅ Semua suara direset!')
-        loadData()
+        // 🔥 Reset vote_count di candidates menjadi 0
+        const { error: resetError } = await supabase
+          .from('candidates')
+          .update({ vote_count: 0 })
+          .neq('id', '00000000-0000-0000-0000-000000000000')
+        
+        if (resetError) {
+          alert('Gagal reset vote_count: ' + resetError.message)
+        } else {
+          alert('✅ Semua suara direset!')
+          loadData()
+        }
       }
     } catch (err) {
       alert('Terjadi kesalahan: ' + err.message)
@@ -203,7 +206,7 @@ export default function AdminDashboard() {
             <p style={styles.emptyText}>Belum ada kandidat.</p>
           ) : (
             <div style={styles.resultList}>
-              {results.sort((a, b) => b.votes - a.votes).map((c, i) => (
+              {results.map((c, i) => (
                 <div key={c.id} style={styles.resultItem}>
                   <div style={styles.resultLeft}>
                     <span style={styles.rank}>#{i + 1}</span>
@@ -213,7 +216,7 @@ export default function AdminDashboard() {
                     <span style={styles.candidateName}>{c.name}</span>
                   </div>
                   <div style={styles.resultRight}>
-                    <span style={styles.voteCount}>{c.votes} suara</span>
+                    <span style={styles.voteCount}>{c.vote_count || 0} suara</span>
                     <button onClick={() => setEditingCandidate(c)} style={styles.editButton}>
                       Edit
                     </button>
@@ -342,6 +345,7 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: '1rem',
   },
   resetButton: {
     padding: '0.4rem 1rem',

@@ -88,7 +88,6 @@ export default function UserPage() {
       candidate_id: candidateId
     }))
 
-    // 🔥 CUKUP INSERT! Trigger akan update vote_count otomatis
     const { error: insertError } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
@@ -139,36 +138,11 @@ export default function UserPage() {
   }
 
   if (hasVoted) {
-    const totalVotes = candidates.reduce((sum, c) => sum + c.vote_count, 0)
     return (
-      <div style={{ maxWidth: 700, margin: '30px auto', padding: 20 }}>
+      <div style={{ maxWidth: 700, margin: '30px auto', padding: 20, textAlign: 'center' }}>
         <h1>✅ Terima kasih!</h1>
         <p>Anda telah memilih {selectedCandidates.length} kandidat.</p>
-        <h2>Hasil Sementara</h2>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ background: '#f0f0f0' }}>
-              <th style={{ padding: 10 }}>Kandidat</th>
-              <th style={{ padding: 10 }}>Suara</th>
-              <th style={{ padding: 10 }}>Persentase</th>
-            </tr>
-          </thead>
-          <tbody>
-            {candidates.map(c => {
-              const pct = totalVotes > 0 ? ((c.vote_count / totalVotes) * 100).toFixed(1) : 0
-              return (
-                <tr key={c.id} style={{ borderBottom: '1px solid #ddd' }}>
-                  <td style={{ padding: 10 }}>
-                    {c.image_url && <img src={c.image_url} alt={c.name} style={{ width: 40, height: 40, borderRadius: '50%', marginRight: 10 }} />}
-                    {c.name}
-                  </td>
-                  <td style={{ padding: 10, textAlign: 'center' }}>{c.vote_count}</td>
-                  <td style={{ padding: 10, textAlign: 'center' }}>{pct}%</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <p style={{ color: '#666', marginTop: 10 }}>Suara Anda telah tersimpan.</p>
         <button onClick={handleLogout} style={{ marginTop: 20, padding: '10px 20px', cursor: 'pointer' }}>Logout</button>
       </div>
     )
