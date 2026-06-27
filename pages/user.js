@@ -88,7 +88,7 @@ export default function UserPage() {
       candidate_id: candidateId
     }))
 
-    // 1. Insert ke user_votes (pakai supabase biasa)
+    // 1. Insert ke user_votes
     const { error: insertError } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
@@ -100,12 +100,28 @@ export default function UserPage() {
       return
     }
 
-    // 2. Update vote_count di candidates (PAKAI supabaseAdmin)
+    // 2. Update vote_count di candidates (pakai supabaseAdmin + ambil data dulu)
     try {
       for (const candidateId of selectedCandidates) {
+        // Ambil vote_count saat ini
+        const { data: candidate, error: fetchError } = await supabaseAdmin
+          .from('candidates')
+          .select('vote_count')
+          .eq('id', candidateId)
+          .single()
+        
+        if (fetchError) {
+          console.error('❌ Gagal ambil data candidate:', fetchError)
+          continue
+        }
+        
+        // Hitung nilai baru
+        const newCount = (candidate?.vote_count || 0) + 1
+        
+        // Update dengan nilai baru
         const { error: updateError } = await supabaseAdmin
           .from('candidates')
-          .update({ vote_count: supabaseAdmin.raw('vote_count + 1') })
+          .update({ vote_count: newCount })
           .eq('id', candidateId)
         
         if (updateError) {
