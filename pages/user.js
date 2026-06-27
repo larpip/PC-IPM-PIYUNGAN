@@ -6,8 +6,7 @@ export default function UserPage() {
   const [userData, setUserData] = useState(null)
   const [candidates, setCandidates] = useState([])
   const [selectedCandidates, setSelectedCandidates] = useState([])
-  const [votingOpen, setVotingOpen] = useState(false)
-  const [hasVoted, setHasVoted] = useState(false)
+  const [hasVoted, setHasVoted] = useState(false) // 🔥 TAMBAHKAN INI!
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
@@ -32,12 +31,6 @@ export default function UserPage() {
 
   const fetchData = async (userId) => {
     try {
-      const { data: settings } = await supabase
-        .from('voting_settings')
-        .select('voting_open')
-        .single()
-      setVotingOpen(settings?.voting_open || false)
-
       const { data: votes } = await supabase
         .from('user_votes')
         .select('candidate_id')
@@ -63,7 +56,6 @@ export default function UserPage() {
 
   const handleToggleCandidate = (candidateId) => {
     if (hasVoted) return
-    if (!votingOpen) return
 
     setSelectedCandidates(prev => {
       if (prev.includes(candidateId)) {
@@ -86,11 +78,6 @@ export default function UserPage() {
 
     if (selectedCandidates.length > MAX_VOTE) {
       alert(`Maksimal memilih ${MAX_VOTE} kandidat!`)
-      return
-    }
-
-    if (!votingOpen) {
-      alert('Voting sedang ditutup.')
       return
     }
 
@@ -200,13 +187,6 @@ export default function UserPage() {
       <p>Login sebagai: <strong>{userData.username}</strong></p>
       <p>Pilih maksimal <strong>{MAX_VOTE}</strong> kandidat. Saat ini: <strong>{selectedCandidates.length}</strong></p>
 
-      {!votingOpen && (
-        <div style={{ background: '#fff3cd', padding: 15, borderRadius: 8, marginBottom: 20 }}>
-          ⏳ Voting belum dibuka oleh admin.
-        </div>
-      )}
-
-      {/* 🔥 GRID 5 KOLOM PER BARIS */}
       <div style={{ 
         display: 'grid', 
         gridTemplateColumns: 'repeat(5, 1fr)', 
@@ -226,9 +206,9 @@ export default function UserPage() {
                 border: isSelected ? '3px solid #00923F' : '1px solid #ccc',
                 padding: 12,
                 borderRadius: 10,
-                cursor: votingOpen && !hasVoted ? 'pointer' : 'not-allowed',
+                cursor: !hasVoted ? 'pointer' : 'not-allowed',
                 background: isSelected ? '#e6f7ed' : 'white',
-                opacity: votingOpen ? 1 : 0.7,
+                opacity: 1,
                 textAlign: 'center'
               }}
             >
@@ -277,17 +257,17 @@ export default function UserPage() {
 
       <button
         onClick={handleVote}
-        disabled={!votingOpen || selectedCandidates.length === 0 || loading}
+        disabled={selectedCandidates.length === 0 || loading}
         style={{
           width: '100%',
           padding: 15,
           marginTop: 25,
-          backgroundColor: votingOpen && selectedCandidates.length > 0 ? '#00923F' : '#ccc',
+          backgroundColor: selectedCandidates.length > 0 ? '#00923F' : '#ccc',
           color: 'white',
           border: 'none',
           borderRadius: 8,
           fontSize: 18,
-          cursor: votingOpen && selectedCandidates.length > 0 ? 'pointer' : 'not-allowed'
+          cursor: selectedCandidates.length > 0 ? 'pointer' : 'not-allowed'
         }}
       >
         {loading ? 'Mengirim...' : `Kirim Suara (${selectedCandidates.length}/${MAX_VOTE})`}
