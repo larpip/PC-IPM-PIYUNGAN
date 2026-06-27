@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/router'
 
 export default function UserPage() {
-  const [userData, setUserData] = useState(null) // 🔥 Data dari localStorage
+  const [userData, setUserData] = useState(null)
   const [candidates, setCandidates] = useState([])
   const [selectedCandidates, setSelectedCandidates] = useState([])
   const [votingOpen, setVotingOpen] = useState(false)
@@ -14,7 +14,6 @@ export default function UserPage() {
   const MAX_VOTE = 7
 
   useEffect(() => {
-    // 🔥 Cek localStorage dulu
     const storedUser = localStorage.getItem('user')
     if (!storedUser) {
       router.replace('/')
@@ -22,8 +21,6 @@ export default function UserPage() {
     }
 
     const parsedUser = JSON.parse(storedUser)
-    
-    // 🔥 Kalau admin, redirect ke admin
     if (parsedUser.username === 'admin') {
       router.replace('/admin')
       return
@@ -35,14 +32,12 @@ export default function UserPage() {
 
   const fetchData = async (userId) => {
     try {
-      // 🔥 Ambil data voting
       const { data: settings } = await supabase
         .from('voting_settings')
         .select('voting_open')
         .single()
       setVotingOpen(settings?.voting_open || false)
 
-      // 🔥 Cek apakah user sudah vote
       const { data: votes } = await supabase
         .from('user_votes')
         .select('candidate_id')
@@ -53,7 +48,6 @@ export default function UserPage() {
         setSelectedCandidates(votes.map(v => v.candidate_id))
       }
 
-      // 🔥 Ambil daftar kandidat
       const { data: candidatesList } = await supabase
         .from('candidates')
         .select('*')
@@ -67,7 +61,6 @@ export default function UserPage() {
     }
   }
 
-  // ... sisanya sama (handleToggleCandidate, handleVote, handleLogout)
   const handleToggleCandidate = (candidateId) => {
     if (hasVoted) return
     if (!votingOpen) return
@@ -162,7 +155,6 @@ export default function UserPage() {
     )
   }
 
-  // 🔥 Tampilan setelah vote
   if (hasVoted) {
     const totalVotes = candidates.reduce((sum, c) => sum + c.vote_count, 0)
     return (
@@ -184,7 +176,7 @@ export default function UserPage() {
               return (
                 <tr key={c.id} style={{ borderBottom: '1px solid #ddd' }}>
                   <td style={{ padding: 10 }}>
-                    {c.photo_url && <img src={c.photo_url} alt={c.name} style={{ width: 40, height: 40, borderRadius: '50%', marginRight: 10 }} />}
+                    {c.image_url && <img src={c.image_url} alt={c.name} style={{ width: 40, height: 40, borderRadius: '50%', marginRight: 10 }} />}
                     {c.name}
                   </td>
                   <td style={{ padding: 10, textAlign: 'center' }}>{c.vote_count}</td>
@@ -199,9 +191,8 @@ export default function UserPage() {
     )
   }
 
-  // 🔥 Tampilan voting
   return (
-    <div style={{ maxWidth: 700, margin: '30px auto', padding: 20 }}>
+    <div style={{ maxWidth: 900, margin: '30px auto', padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>🗳️ Pilih Kandidat</h1>
         <button onClick={handleLogout} style={{ padding: '8px 16px', cursor: 'pointer' }}>Logout</button>
@@ -215,7 +206,13 @@ export default function UserPage() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gap: 12, marginTop: 20 }}>
+      {/* 🔥 GRID 5 KOLOM PER BARIS */}
+      <div style={{ 
+        display: 'grid', 
+        gridTemplateColumns: 'repeat(5, 1fr)', 
+        gap: 16, 
+        marginTop: 20 
+      }}>
         {candidates.map(candidate => {
           const isSelected = selectedCandidates.includes(candidate.id)
           return (
@@ -224,23 +221,55 @@ export default function UserPage() {
               onClick={() => handleToggleCandidate(candidate.id)}
               style={{
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: 15,
                 border: isSelected ? '3px solid #00923F' : '1px solid #ccc',
                 padding: 12,
                 borderRadius: 10,
                 cursor: votingOpen && !hasVoted ? 'pointer' : 'not-allowed',
                 background: isSelected ? '#e6f7ed' : 'white',
-                opacity: votingOpen ? 1 : 0.7
+                opacity: votingOpen ? 1 : 0.7,
+                textAlign: 'center'
               }}
             >
-              {candidate.photo_url && (
-                <img src={candidate.photo_url} alt={candidate.name} style={{ width: 60, height: 60, borderRadius: '50%', objectFit: 'cover' }} />
+              {candidate.image_url ? (
+                <img 
+                  src={candidate.image_url} 
+                  alt={candidate.name} 
+                  style={{ 
+                    width: 80, 
+                    height: 80, 
+                    borderRadius: '50%', 
+                    objectFit: 'cover',
+                    marginBottom: 8
+                  }} 
+                  onError={(e) => {
+                    e.target.onerror = null
+                    e.target.style.display = 'none'
+                    const parent = e.target.parentElement
+                    const placeholder = document.createElement('div')
+                    placeholder.style.cssText = 'width:80px;height:80px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:8px'
+                    placeholder.textContent = '📷'
+                    parent.insertBefore(placeholder, e.target)
+                  }}
+                />
+              ) : (
+                <div style={{ 
+                  width: 80, 
+                  height: 80, 
+                  borderRadius: '50%', 
+                  background: '#e5e7eb',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '2rem',
+                  marginBottom: 8
+                }}>
+                  📷
+                </div>
               )}
-              <div style={{ flex: 1 }}>
-                <h3 style={{ margin: 0 }}>{candidate.name}</h3>
-              </div>
-              {isSelected && <span style={{ color: '#00923F', fontWeight: 'bold' }}>✅ Dipilih</span>}
+              <h4 style={{ margin: 0, fontSize: '0.9rem' }}>{candidate.name}</h4>
+              {isSelected && <span style={{ color: '#00923F', fontWeight: 'bold', fontSize: '0.8rem' }}>✅ Dipilih</span>}
             </div>
           )
         })}
