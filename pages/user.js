@@ -9,53 +9,76 @@ export default function UserPage() {
   const [votingOpen, setVotingOpen] = useState(false)
   const [hasVoted, setHasVoted] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [isRedirecting, setIsRedirecting] = useState(false) // 🔥 Cegah redirect ganda
   const router = useRouter()
 
   const MAX_VOTE = 7
 
   useEffect(() => {
+    let isMounted = true // 🔥 Cegah state update setelah unmount
+
+    const checkUserAndData = async () => {
+      try {
+        // 🔥 Cek session dari localStorage dulu
+        const storedUser = localStorage.getItem('user')
+        if (!storedUser) {
+          if (isMounted) router.replace('/')
+          return
+        }
+
+        const parsedUser = JSON.parse(storedUser)
+        
+        // 🔥 Ambil data user dari Supabase
+        const { data: { user: supabaseUser }, error } = await supabase.auth.getUser()
+        
+        if (error || !supabaseUser) {
+          localStorage.removeItem('user')
+          if (isMounted) router.replace('/')
+          return
+        }
+
+        if (isMounted) {
+          setUser(supabaseUser)
+          
+          // Ambil data voting
+          const { data: settings } = await supabase
+            .from('voting_settings')
+            .select('voting_open')
+            .single()
+          setVotingOpen(settings?.voting_open || false)
+
+          const { data: votes } = await supabase
+            .from('user_votes')
+            .select('candidate_id')
+            .eq('user_id', supabaseUser.id)
+          
+          if (votes && votes.length > 0) {
+            setHasVoted(true)
+            setSelectedCandidates(votes.map(v => v.candidate_id))
+          }
+
+          const { data: candidatesList } = await supabase
+            .from('candidates')
+            .select('*')
+            .order('id')
+          setCandidates(candidatesList || [])
+
+          setLoading(false)
+        }
+      } catch (err) {
+        console.error('Error:', err)
+        if (isMounted) {
+          localStorage.removeItem('user')
+          router.replace('/')
+        }
+      }
+    }
+
     checkUserAndData()
-  }, [])
 
-  const checkUserAndData = async () => {
-    // 🔥 Cegah redirect kalau sudah dalam proses
-    if (isRedirecting) return
-    
-    const { data: { user } } = await supabase.auth.getUser()
-    
-    if (!user) {
-      setIsRedirecting(true)
-      router.replace('/') // 🔥 Pakai replace, bukan push
-      return
+    return () => {
+      isMounted = false
     }
-    
-    setUser(user)
-
-    const { data: settings } = await supabase
-      .from('voting_settings')
-      .select('voting_open')
-      .single()
-    setVotingOpen(settings?.voting_open || false)
-
-    const { data: votes } = await supabase
-      .from('user_votes')
-      .select('candidate_id')
-      .eq('user_id', user.id)
-    
-    if (votes && votes.length > 0) {
-      setHasVoted(true)
-      setSelectedCandidates(votes.map(v => v.candidate_id))
-    }
-
-    const { data: candidatesList } = await supabase
-      .from('candidates')
-      .select('*')
-      .order('id')
-    setCandidates(candidatesList || [])
-
-    setLoading(false)
-  }
+  }, [router])
 
   const handleToggleCandidate = (candidateId) => {
     if (hasVoted) return
@@ -118,11 +141,11 @@ export default function UserPage() {
   }
 
   const handleLogout = async () => {
+    localStorage.removeItem('user')
     await supabase.auth.signOut()
     router.replace('/')
   }
 
-  // 🔥 Tampilkan loading saat memeriksa user
   if (loading) {
     return (
       <div style={{ 
@@ -137,7 +160,6 @@ export default function UserPage() {
     )
   }
 
-  // 🔥 Kalau user null dan tidak redirecting, tampilkan pesan
   if (!user) {
     return (
       <div style={{ 
