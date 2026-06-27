@@ -9,6 +9,7 @@ export default function UserPage() {
   const [votingOpen, setVotingOpen] = useState(false)
   const [hasVoted, setHasVoted] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [isRedirecting, setIsRedirecting] = useState(false) // 🔥 Cegah redirect ganda
   const router = useRouter()
 
   const MAX_VOTE = 7
@@ -18,11 +19,17 @@ export default function UserPage() {
   }, [])
 
   const checkUserAndData = async () => {
+    // 🔥 Cegah redirect kalau sudah dalam proses
+    if (isRedirecting) return
+    
     const { data: { user } } = await supabase.auth.getUser()
+    
     if (!user) {
-      router.push('/')
+      setIsRedirecting(true)
+      router.replace('/') // 🔥 Pakai replace, bukan push
       return
     }
+    
     setUser(user)
 
     const { data: settings } = await supabase
@@ -112,10 +119,38 @@ export default function UserPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-    router.push('/')
+    router.replace('/')
   }
 
-  if (loading) return <p style={{ textAlign: 'center', marginTop: 50 }}>Memuat...</p>
+  // 🔥 Tampilkan loading saat memeriksa user
+  if (loading) {
+    return (
+      <div style={{ 
+        minHeight: '100vh', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        background: '#f0fdf4'
+      }}>
+        <p style={{ fontSize: '1.2rem', color: '#094E27' }}>Memuat...</p>
+      </div>
+    )
+  }
+
+  // 🔥 Kalau user null dan tidak redirecting, tampilkan pesan
+  if (!user) {
+    return (
+      <div style={{ 
+        minHeight: '100vh', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        background: '#f0fdf4'
+      }}>
+        <p style={{ fontSize: '1.2rem', color: '#dc2626' }}>Sesi berakhir, silakan login ulang.</p>
+      </div>
+    )
+  }
 
   if (hasVoted) {
     const totalVotes = candidates.reduce((sum, c) => sum + c.vote_count, 0)
