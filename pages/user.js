@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase, supabaseAdmin } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/router'
 
 export default function UserPage() {
@@ -100,29 +100,13 @@ export default function UserPage() {
       return
     }
 
-    // 2. Update vote_count di candidates (pakai supabaseAdmin + ambil data dulu)
+    // 2. Update vote_count pakai fungsi SQL
     try {
       for (const candidateId of selectedCandidates) {
-        // Ambil vote_count saat ini
-        const { data: candidate, error: fetchError } = await supabaseAdmin
-          .from('candidates')
-          .select('vote_count')
-          .eq('id', candidateId)
-          .single()
-        
-        if (fetchError) {
-          console.error('❌ Gagal ambil data candidate:', fetchError)
-          continue
-        }
-        
-        // Hitung nilai baru
-        const newCount = (candidate?.vote_count || 0) + 1
-        
-        // Update dengan nilai baru
-        const { error: updateError } = await supabaseAdmin
-          .from('candidates')
-          .update({ vote_count: newCount })
-          .eq('id', candidateId)
+        const { error: updateError } = await supabase
+          .rpc('increment_vote_count', {
+            candidate_id_param: candidateId
+          })
         
         if (updateError) {
           console.error('❌ Gagal update vote_count:', updateError)
