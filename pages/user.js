@@ -83,51 +83,29 @@ export default function UserPage() {
 
     setLoading(true)
 
-    console.log('🔍 User ID:', userData.id)
-    console.log('🔍 Selected Candidates:', selectedCandidates)
-
     const votesToInsert = selectedCandidates.map(candidateId => ({
       user_id: userData.id,
       candidate_id: candidateId
     }))
 
-    console.log('📦 Data to insert:', votesToInsert)
-
-    // 1. INSERT ke user_votes
-    const { data, error } = await supabase
+    // 1. Insert ke user_votes
+    const { error: insertError } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
-      .select()
 
-    if (error) {
-      console.error('❌ Insert error:', error)
-      alert('Gagal menyimpan suara: ' + error.message)
+    if (insertError) {
+      console.error('❌ Insert error:', insertError)
+      alert('Gagal menyimpan suara: ' + insertError.message)
       setLoading(false)
       return
     }
 
-    console.log('✅ Insert success:', data)
-
-    // 2. UPDATE vote_count di candidates
+    // 2. Update vote_count di candidates
     try {
       for (const candidateId of selectedCandidates) {
-        // Ambil vote_count saat ini
-        const { data: candidate, error: fetchError } = await supabase
-          .from('candidates')
-          .select('vote_count')
-          .eq('id', candidateId)
-          .single()
-        
-        if (fetchError) {
-          console.error('❌ Gagal ambil data candidate:', fetchError)
-          continue
-        }
-        
-        // Update dengan nilai baru
-        const newCount = (candidate?.vote_count || 0) + 1
         const { error: updateError } = await supabase
           .from('candidates')
-          .update({ vote_count: newCount })
+          .update({ vote_count: supabase.raw('vote_count + 1') })
           .eq('id', candidateId)
         
         if (updateError) {
