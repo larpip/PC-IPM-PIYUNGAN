@@ -100,16 +100,20 @@ export default function UserPage() {
       return
     }
 
-    // 2. Update vote_count pakai fungsi SQL
+    // 2. Update vote_count pakai fungsi RPC
     try {
       for (const candidateId of selectedCandidates) {
-        const { error: updateError } = await supabase
+        console.log(`📤 Updating vote_count for candidate ${candidateId}`)
+        
+        const { error: rpcError } = await supabase
           .rpc('increment_vote_count', {
             candidate_id_param: candidateId
           })
         
-        if (updateError) {
-          console.error('❌ Gagal update vote_count:', updateError)
+        if (rpcError) {
+          console.error('❌ RPC Error:', rpcError)
+        } else {
+          console.log(`✅ Vote_count updated for candidate ${candidateId}`)
         }
       }
       
