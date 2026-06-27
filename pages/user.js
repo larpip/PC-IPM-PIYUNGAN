@@ -83,7 +83,6 @@ export default function UserPage() {
 
     setLoading(true)
 
-    // 🔥 DEBUG: Cek data sebelum insert
     console.log('🔍 User ID:', userData.id)
     console.log('🔍 Selected Candidates:', selectedCandidates)
 
@@ -94,28 +93,55 @@ export default function UserPage() {
 
     console.log('📦 Data to insert:', votesToInsert)
 
+    // 1. INSERT ke user_votes
     const { data, error } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
-      .select() // 🔥 Tambahkan .select() untuk melihat hasil insert
+      .select()
 
     if (error) {
       console.error('❌ Insert error:', error)
       alert('Gagal menyimpan suara: ' + error.message)
-    } else {
-      console.log('✅ Insert success:', data)
-      
-      // Update vote_count di candidates
+      setLoading(false)
+      return
+    }
+
+    console.log('✅ Insert success:', data)
+
+    // 2. UPDATE vote_count di candidates
+    try {
       for (const candidateId of selectedCandidates) {
-        await supabase
+        // Ambil vote_count saat ini
+        const { data: candidate, error: fetchError } = await supabase
           .from('candidates')
-          .update({ vote_count: supabase.raw('vote_count + 1') })
+          .select('vote_count')
           .eq('id', candidateId)
+          .single()
+        
+        if (fetchError) {
+          console.error('❌ Gagal ambil data candidate:', fetchError)
+          continue
+        }
+        
+        // Update dengan nilai baru
+        const newCount = (candidate?.vote_count || 0) + 1
+        const { error: updateError } = await supabase
+          .from('candidates')
+          .update({ vote_count: newCount })
+          .eq('id', candidateId)
+        
+        if (updateError) {
+          console.error('❌ Gagal update vote_count:', updateError)
+        }
       }
       
       setHasVoted(true)
       alert(`Suara berhasil disimpan untuk ${selectedCandidates.length} kandidat!`)
+    } catch (err) {
+      console.error('❌ Error update vote_count:', err)
+      alert('Suara tersimpan, tapi ada error update vote count.')
     }
+    
     setLoading(false)
   }
 
