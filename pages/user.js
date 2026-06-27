@@ -88,7 +88,7 @@ export default function UserPage() {
       candidate_id: candidateId
     }))
 
-    // 1. Insert ke user_votes
+    // 🔥 CUKUP INSERT SAJA! Trigger akan update vote_count otomatis
     const { error: insertError } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
@@ -96,32 +96,9 @@ export default function UserPage() {
     if (insertError) {
       console.error('❌ Insert error:', insertError)
       alert('Gagal menyimpan suara: ' + insertError.message)
-      setLoading(false)
-      return
-    }
-
-    // 2. Update vote_count pakai fungsi RPC
-    try {
-      for (const candidateId of selectedCandidates) {
-        console.log(`📤 Updating vote_count for candidate ${candidateId}`)
-        
-        const { error: rpcError } = await supabase
-          .rpc('increment_vote_count', {
-            candidate_id_param: candidateId
-          })
-        
-        if (rpcError) {
-          console.error('❌ RPC Error:', rpcError)
-        } else {
-          console.log(`✅ Vote_count updated for candidate ${candidateId}`)
-        }
-      }
-      
+    } else {
       setHasVoted(true)
       alert(`Suara berhasil disimpan untuk ${selectedCandidates.length} kandidat!`)
-    } catch (err) {
-      console.error('❌ Error update vote_count:', err)
-      alert('Suara tersimpan, tapi ada error update vote count.')
     }
     
     setLoading(false)
