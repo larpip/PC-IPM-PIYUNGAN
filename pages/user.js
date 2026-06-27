@@ -88,7 +88,7 @@ export default function UserPage() {
       candidate_id: candidateId
     }))
 
-    // 🔥 CUKUP INSERT SAJA! Trigger akan update vote_count otomatis
+    // 🔥 CUKUP INSERT! Trigger akan update vote_count otomatis
     const { error: insertError } = await supabase
       .from('user_votes')
       .insert(votesToInsert)
